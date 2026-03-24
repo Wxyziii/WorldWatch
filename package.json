@@ -1,0 +1,12 @@
+{
+  "name": "osint-globe-root",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix worldwatch run dev",
+    "build": "npm --prefix worldwatch run build",
+    "start": "npm --prefix worldwatch run start",
+    "lint": "npm --prefix worldwatch run lint",
+    "type-check": "npm --prefix worldwatch run type-check",
+    "install:app": "npm --prefix worldwatch install"
+  }
+}
