@@ -26,4 +26,12 @@ export interface Aircraft {
   lastContact: number;
   lastUpdate: number;
   squawk: string | null;
+  trail?: Position3D[];
+}
+
+export interface Position3D {
+  longitude: number;
+  latitude: number;
+  altitude: number;
+  timestamp: number;
 }

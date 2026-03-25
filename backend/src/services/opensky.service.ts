@@ -1,6 +1,6 @@
 import axios, { AxiosInstance } from "axios";
-import { config } from "../config/config.js";
-import type { BoundingBox, OpenSkyResponse } from "../types/aircraft.types.js";
+import { config } from "../config/config";
+import type { BoundingBox, OpenSkyResponse } from "../types/aircraft.types";
 
 const REQUESTS_PER_MINUTE = 10;
 const CACHE_TTL_MS = 10_000;

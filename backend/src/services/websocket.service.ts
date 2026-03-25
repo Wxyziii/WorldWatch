@@ -1,6 +1,6 @@
 import { Server as HttpServer } from "node:http";
 import { Server, Socket } from "socket.io";
-import type { Aircraft } from "../types/aircraft.types.js";
+import type { Aircraft } from "../types/aircraft.types";
 
 export class WebSocketService {
   private io: Server | null = null;

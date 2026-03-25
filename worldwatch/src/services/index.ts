@@ -1,2 +1,2 @@
 export { fetchAllAircraft, fetchAircraftByIcao, interpolatePosition, getBoundsFromCamera } from "./aircraft.api";
-export { connectAircraftSocket, disconnectAircraftSocket } from "./websocket";
+export { connectAircraftSocket, disconnectAircraftSocket, isAircraftSocketConnected } from "./websocket";

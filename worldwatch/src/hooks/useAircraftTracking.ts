@@ -5,11 +5,16 @@ import { useAircraftStore } from "@/stores/useAircraftStore";
 import { useLayerStore } from "@/stores/useLayerStore";
 import { useGlobeStore } from "@/stores/useGlobeStore";
 import { fetchAllAircraft, getBoundsFromCamera } from "@/services/aircraft.api";
-import { connectAircraftSocket, disconnectAircraftSocket } from "@/services/websocket";
+import {
+  connectAircraftSocket,
+  disconnectAircraftSocket,
+  isAircraftSocketConnected,
+} from "@/services/websocket";
 
-const POLL_INTERVAL_MS = 10_000;
+const POLL_INTERVAL_MS = 15_000;
 const CLEANUP_INTERVAL_MS = 60_000;
 const STALE_THRESHOLD_MS = 5 * 60 * 1000;
+const CAMERA_REFETCH_DEBOUNCE_MS = 12_000;
 
 export function useAircraftTracking() {
   const aircraftLayerVisible = useLayerStore((s) => s.layers.aircraft.visible);
@@ -25,10 +30,15 @@ export function useAircraftTracking() {
   const cleanupIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const isPollingRef = useRef(false);
   const lastBoundsRef = useRef<string | null>(null);
+  const lastFetchAtRef = useRef<number>(0);
 
   const fetchAircraft = useCallback(async () => {
     if (isPollingRef.current) return;
     if (!cameraPosition) return;
+    if (isAircraftSocketConnected()) return;
+
+    const now = Date.now();
+    if (now - lastFetchAtRef.current < 3_000) return;
 
     isPollingRef.current = true;
 
@@ -55,6 +65,7 @@ export function useAircraftTracking() {
         setAircraft(response.aircraft);
         setConnected(true);
       }
+      lastFetchAtRef.current = Date.now();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to fetch aircraft";
       setError(message);
@@ -82,11 +93,13 @@ export function useAircraftTracking() {
       return;
     }
 
-    connectAircraftSocket();
+    void connectAircraftSocket();
     void fetchAircraft();
 
     pollIntervalRef.current = setInterval(() => {
-      void fetchAircraft();
+      if (!isAircraftSocketConnected()) {
+        void fetchAircraft();
+      }
     }, POLL_INTERVAL_MS);
 
     cleanupIntervalRef.current = setInterval(() => {
@@ -109,6 +122,11 @@ export function useAircraftTracking() {
   // Refetch when camera moves significantly
   useEffect(() => {
     if (!aircraftLayerVisible || !cameraPosition) return;
+    if (isAircraftSocketConnected()) return;
+
+    if (Date.now() - lastFetchAtRef.current < CAMERA_REFETCH_DEBOUNCE_MS) {
+      return;
+    }
 
     const bounds = getBoundsFromCamera(
       cameraPosition.latitude,

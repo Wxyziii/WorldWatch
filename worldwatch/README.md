@@ -86,6 +86,24 @@ Browser → Vercel API Routes → External APIs
 | Weather | Open-Meteo | 5 min |
 | Satellites | CelesTrak TLE | Client-side 60fps |
 
+## Phase 2 Backend (Aircraft)
+
+Phase 2 adds a dedicated backend service for OpenSky polling + Socket.IO broadcast.
+
+```bash
+cd ..                       # from worldwatch to repo root
+npm run backend:install
+npm run backend:dev
+```
+
+Backend default URL: `http://localhost:8080`
+
+Add this to `worldwatch/.env.local` when running frontend against backend:
+
+```bash
+NEXT_PUBLIC_BACKEND_WS_URL=http://localhost:8080
+```
+
 ## License
 
 MIT

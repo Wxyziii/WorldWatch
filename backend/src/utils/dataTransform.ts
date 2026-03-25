@@ -1,4 +1,4 @@
-import type { Aircraft } from "../types/aircraft.types.js";
+import type { Aircraft } from "../types/aircraft.types";
 
 export function parseOpenSkyState(state: (string | number | boolean | null)[]): Aircraft | null {
   const [

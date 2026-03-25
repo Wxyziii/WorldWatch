@@ -1,9 +1,9 @@
 import express from "express";
 import cors from "cors";
-import { config } from "./config/config.js";
-import { OpenSkyService } from "./services/opensky.service.js";
-import { AircraftService } from "./services/aircraft.service.js";
-import { createAircraftRouter } from "./controllers/aircraft.controller.js";
+import { config } from "./config/config";
+import { OpenSkyService } from "./services/opensky.service";
+import { AircraftService } from "./services/aircraft.service";
+import { createAircraftRouter } from "./controllers/aircraft.controller";
 
 const openSkyService = new OpenSkyService();
 export const aircraftService = new AircraftService(openSkyService);

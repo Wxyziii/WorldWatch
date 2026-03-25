@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { Request, Response } from "express";
-import { AircraftService } from "../services/aircraft.service.js";
-import type { BoundingBox } from "../types/aircraft.types.js";
+import { AircraftService } from "../services/aircraft.service";
+import type { BoundingBox } from "../types/aircraft.types";
 
 export function createAircraftRouter(aircraftService: AircraftService): Router {
   const router = Router();

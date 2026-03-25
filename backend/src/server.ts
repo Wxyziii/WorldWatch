@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
-import { createApp, aircraftService } from "./app.js";
-import { config } from "./config/config.js";
-import { WebSocketService } from "./services/websocket.service.js";
+import { createApp, aircraftService } from "./app";
+import { config } from "./config/config";
+import { WebSocketService } from "./services/websocket.service";
 
 const app = createApp();
 const httpServer = createServer(app);

@@ -1,6 +1,6 @@
-import type { Aircraft, BoundingBox } from "../types/aircraft.types.js";
-import { OpenSkyService } from "./opensky.service.js";
-import { parseOpenSkyState } from "../utils/dataTransform.js";
+import type { Aircraft, BoundingBox } from "../types/aircraft.types";
+import { OpenSkyService } from "./opensky.service";
+import { parseOpenSkyState } from "../utils/dataTransform";
 
 const STALE_THRESHOLD_SECONDS = 5 * 60;
 
