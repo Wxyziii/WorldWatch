@@ -5,6 +5,7 @@ import { useAircraftStore } from "@/stores/useAircraftStore";
 import { useLayerStore } from "@/stores/useLayerStore";
 import { useGlobeStore } from "@/stores/useGlobeStore";
 import { fetchAllAircraft, getBoundsFromCamera } from "@/services/aircraft.api";
+import { connectAircraftSocket, disconnectAircraftSocket } from "@/services/websocket";
 
 const POLL_INTERVAL_MS = 10_000;
 const CLEANUP_INTERVAL_MS = 60_000;
@@ -77,9 +78,11 @@ export function useAircraftTracking() {
       }
       clearAircraft();
       setConnected(false);
+      disconnectAircraftSocket();
       return;
     }
 
+    connectAircraftSocket();
     void fetchAircraft();
 
     pollIntervalRef.current = setInterval(() => {
@@ -99,6 +102,7 @@ export function useAircraftTracking() {
         clearInterval(cleanupIntervalRef.current);
         cleanupIntervalRef.current = null;
       }
+      disconnectAircraftSocket();
     };
   }, [aircraftLayerVisible, clearAircraft, cleanupStaleAircraft, fetchAircraft, setConnected]);
 

@@ -1,14 +1,37 @@
 "use client";
 
+import { useMemo } from "react";
 import { useGlobeStore } from "@/stores/useGlobeStore";
 import { useUIStore } from "@/stores/useUIStore";
+import { useAircraftStore } from "@/stores/useAircraftStore";
 import { formatCoordinatePair } from "@/utils/coordinateFormatter";
+import {
+  getCardinalDirection,
+  metersToFeet,
+  msToKmh,
+  msToKnots,
+} from "@/types/aircraft.types";
+
+function formatRelativeTime(unixSeconds: number): string {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const diff = Math.max(0, nowSeconds - unixSeconds);
+  if (diff < 60) return `${diff}s ago`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  return `${Math.floor(diff / 3600)}h ago`;
+}
 
 export function InfoPanel() {
   const infoPanelOpen = useUIStore((s) => s.infoPanelOpen);
   const toggleInfoPanel = useUIStore((s) => s.toggleInfoPanel);
   const selectedEntity = useGlobeStore((s) => s.selectedEntity);
   const coordinate = useGlobeStore((s) => s.lastPickedCoordinate);
+  const selectedAircraftId = useAircraftStore((s) => s.selectedAircraftId);
+  const getAircraft = useAircraftStore((s) => s.getAircraft);
+
+  const selectedAircraft = useMemo(
+    () => (selectedAircraftId ? getAircraft(selectedAircraftId) : null),
+    [getAircraft, selectedAircraftId],
+  );
 
   return (
     <aside
@@ -36,25 +59,52 @@ export function InfoPanel() {
 
         {infoPanelOpen && (
           <div className="flex-1 overflow-y-auto p-3">
-            <div className="mb-3 grid grid-cols-3 gap-2 rounded-lg bg-[var(--bg-tertiary)] p-1 text-xs">
-              <button className="rounded-md bg-[var(--accent-blue)] px-2 py-1 text-white" type="button">
-                Selection
-              </button>
-              <button
-                className="rounded-md px-2 py-1 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)]"
-                type="button"
-              >
-                Coordinates
-              </button>
-              <button
-                className="rounded-md px-2 py-1 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-secondary)]"
-                type="button"
-              >
-                Metadata
-              </button>
-            </div>
-
-            {selectedEntity ? (
+            {selectedAircraft ? (
+              <div className="space-y-3 rounded-lg bg-[var(--bg-tertiary)] p-4">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                  Flight: {selectedAircraft.callsign ?? "Unknown"}
+                </h3>
+                <p className="text-xs text-[var(--text-muted)]">ICAO24: {selectedAircraft.icao24}</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Altitude: {Math.round(selectedAircraft.altitude)} m / {metersToFeet(selectedAircraft.altitude)} ft
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Speed: {msToKmh(selectedAircraft.velocity)} km/h ({msToKnots(selectedAircraft.velocity)} kn)
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Heading: {Math.round(selectedAircraft.heading)}° {getCardinalDirection(selectedAircraft.heading)}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Vertical Rate: {Math.round(selectedAircraft.verticalRate)} m/s{" "}
+                  {selectedAircraft.verticalRate > 0
+                    ? "(climbing)"
+                    : selectedAircraft.verticalRate < 0
+                      ? "(descending)"
+                      : "(level)"}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  On Ground: {selectedAircraft.onGround ? "yes" : "no"}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Origin: {selectedAircraft.origin ?? selectedAircraft.originCountry}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Destination: {selectedAircraft.destination ?? "Unknown"}
+                </p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Last Update: {formatRelativeTime(selectedAircraft.lastUpdate)}
+                </p>
+                <div className="rounded-md bg-[var(--bg-secondary)] p-2">
+                  <p className="font-mono text-xs text-[var(--text-primary)]">
+                    {formatCoordinatePair(
+                      selectedAircraft.latitude,
+                      selectedAircraft.longitude,
+                      selectedAircraft.altitude,
+                    )}
+                  </p>
+                </div>
+              </div>
+            ) : selectedEntity ? (
               <div className="rounded-lg bg-[var(--bg-tertiary)] p-4">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                   {selectedEntity.name ?? selectedEntity.id}
@@ -66,26 +116,13 @@ export function InfoPanel() {
                 {selectedEntity.description && (
                   <p className="mt-2 text-sm text-[var(--text-secondary)]">{selectedEntity.description}</p>
                 )}
-
-                {selectedEntity.coordinates && (
-                  <div className="mt-3 rounded-md bg-[var(--bg-secondary)] p-3">
-                    <p className="text-xs text-[var(--text-muted)]">Coordinates</p>
-                    <p className="mt-1 font-mono text-xs text-[var(--text-primary)]">
-                      {formatCoordinatePair(
-                        selectedEntity.coordinates.latitude,
-                        selectedEntity.coordinates.longitude,
-                        selectedEntity.coordinates.altitude,
-                      )}
-                    </p>
-                  </div>
-                )}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--border-primary)] bg-[var(--bg-tertiary)] p-6 text-center">
-                <div className="text-2xl">🎯</div>
-                <p className="mt-2 text-sm text-[var(--text-secondary)]">No selection</p>
+                <div className="text-2xl">✈️</div>
+                <p className="mt-2 text-sm text-[var(--text-secondary)]">No aircraft selected</p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Click a marker or position on the globe to view details.
+                  Click an aircraft icon to view live flight details.
                 </p>
               </div>
             )}
@@ -110,4 +147,3 @@ export function InfoPanel() {
     </aside>
   );
 }
-

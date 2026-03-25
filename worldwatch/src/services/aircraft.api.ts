@@ -1,4 +1,9 @@
-import type { Aircraft, AircraftApiResponse, BoundingBox } from "@/types/aircraft.types";
+import type {
+  Aircraft,
+  AircraftApiResponse,
+  AircraftPosition,
+  BoundingBox,
+} from "@/types/aircraft.types";
 
 const AIRCRAFT_API_URL = "/api/aircraft";
 
@@ -36,10 +41,34 @@ export async function fetchAircraftByIcao(icao24: string): Promise<Aircraft | nu
   return response.aircraft.find((ac) => ac.icao24 === icao24) ?? null;
 }
 
-export function interpolatePosition(
+function normalizeLongitude(longitude: number): number {
+  if (longitude > 180) return longitude - 360;
+  if (longitude < -180) return longitude + 360;
+  return longitude;
+}
+
+export function interpolatePositionRaw(
+  current: AircraftPosition,
+  next: AircraftPosition,
+  progress: number,
+): AircraftPosition {
+  const clamped = Math.max(0, Math.min(1, progress));
+  let lonDelta = next.longitude - current.longitude;
+  if (Math.abs(lonDelta) > 180) {
+    lonDelta = lonDelta > 0 ? lonDelta - 360 : lonDelta + 360;
+  }
+
+  return {
+    latitude: current.latitude + (next.latitude - current.latitude) * clamped,
+    longitude: normalizeLongitude(current.longitude + lonDelta * clamped),
+    altitude: current.altitude + (next.altitude - current.altitude) * clamped,
+  };
+}
+
+export function interpolateAircraftPosition(
   aircraft: Aircraft,
   currentTime: number,
-): { latitude: number; longitude: number; altitude: number } {
+): AircraftPosition {
   if (!aircraft.velocity || !aircraft.heading) {
     return {
       latitude: aircraft.latitude,
@@ -74,10 +103,12 @@ export function interpolatePosition(
 
   return {
     latitude: (newLatRad * 180) / Math.PI,
-    longitude: (newLonRad * 180) / Math.PI,
+    longitude: normalizeLongitude((newLonRad * 180) / Math.PI),
     altitude: Math.max(0, aircraft.altitude + altitudeChange),
   };
 }
+
+export const interpolatePosition = interpolateAircraftPosition;
 
 export function getBoundsFromCamera(
   latitude: number,

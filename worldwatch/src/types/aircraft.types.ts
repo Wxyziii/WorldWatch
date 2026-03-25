@@ -6,6 +6,8 @@
 export interface Aircraft {
   icao24: string;
   callsign: string | null;
+  origin: string | null;
+  destination: string | null;
   originCountry: string;
   longitude: number;
   latitude: number;
@@ -39,6 +41,12 @@ export interface AircraftFilters {
   airborneOnly: boolean;
   callsignSearch: string;
   countryFilter: string;
+}
+
+export interface AircraftPosition {
+  longitude: number;
+  latitude: number;
+  altitude: number;
 }
 
 export const DEFAULT_AIRCRAFT_FILTERS: AircraftFilters = {

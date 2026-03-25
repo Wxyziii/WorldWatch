@@ -37,6 +37,8 @@ function parseOpenSkyState(state: (string | number | boolean | null)[]): Aircraf
   return {
     icao24: String(icao24),
     callsign: callsign ? String(callsign).trim() : null,
+    origin: null,
+    destination: null,
     originCountry: String(originCountry),
     longitude,
     latitude,

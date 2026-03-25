@@ -4,7 +4,6 @@ export interface LayerPlaceholder {
 }
 
 export const LAYER_PLACEHOLDERS: LayerPlaceholder[] = [
-  { id: "countryBorders", name: "Country Borders Layer" },
   { id: "aircraft", name: "Aircraft Layer" },
   { id: "ships", name: "Ships Layer" },
   { id: "satellites", name: "Satellites Layer" },
@@ -14,5 +13,4 @@ export const LAYER_PLACEHOLDERS: LayerPlaceholder[] = [
 ];
 
 export { AircraftLayer } from "./AircraftLayer";
-export { CountryBordersLayer } from "./CountryBordersLayer";
 

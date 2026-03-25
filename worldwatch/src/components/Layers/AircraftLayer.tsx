@@ -46,6 +46,7 @@ interface AircraftLayerProps {
 export function AircraftLayer({ viewer }: AircraftLayerProps) {
   const aircraftLayerVisible = useLayerStore((s) => s.layers.aircraft.visible);
   const aircraft = useAircraftStore((s) => s.aircraft);
+  const getFilteredAircraft = useAircraftStore((s) => s.getFilteredAircraft);
   const showTrails = useAircraftStore((s) => s.showTrails);
   const selectAircraft = useAircraftStore((s) => s.selectAircraft);
   const setSelectedEntity = useGlobeStore((s) => s.setSelectedEntity);
@@ -151,9 +152,10 @@ export function AircraftLayer({ viewer }: AircraftLayerProps) {
     const entities = dataSourceRef.current.entities;
     const existingIds = new Set<string>();
     const currentTime = Date.now();
+    const renderableAircraft = getRenderableAircraft();
 
     // Update or add aircraft
-    for (const ac of aircraft.values()) {
+    for (const ac of renderableAircraft) {
       const entityId = `aircraft-${ac.icao24}`;
       existingIds.add(entityId);
 
@@ -196,7 +198,15 @@ export function AircraftLayer({ viewer }: AircraftLayerProps) {
     for (const entity of entitiesToRemove) {
       entities.remove(entity);
     }
-  }, [viewer, aircraft, aircraftLayerVisible, showTrails, createAircraftEntity, getAirplaneIcon]);
+  }, [
+    viewer,
+    aircraft,
+    aircraftLayerVisible,
+    showTrails,
+    createAircraftEntity,
+    getAirplaneIcon,
+    getRenderableAircraft,
+  ]);
 
   // Update trails separately (less frequently)
   useEffect(() => {
@@ -213,7 +223,8 @@ export function AircraftLayer({ viewer }: AircraftLayerProps) {
     const trailEntities = trailDataSourceRef.current.entities;
     const existingTrailIds = new Set<string>();
 
-    for (const ac of aircraft.values()) {
+    const renderableAircraft = getRenderableAircraft();
+    for (const ac of renderableAircraft) {
       if (!ac.trail || ac.trail.length < 2) continue;
 
       const trailId = `trail-${ac.icao24}`;
@@ -255,7 +266,7 @@ export function AircraftLayer({ viewer }: AircraftLayerProps) {
     for (const entity of trailsToRemove) {
       trailEntities.remove(entity);
     }
-  }, [viewer, aircraft, showTrails, aircraftLayerVisible]);
+  }, [viewer, aircraft, showTrails, aircraftLayerVisible, getRenderableAircraft]);
 
   // Smooth animation loop (throttled to 15fps for performance)
   useEffect(() => {
@@ -280,7 +291,8 @@ export function AircraftLayer({ viewer }: AircraftLayerProps) {
 
       const entities = dataSourceRef.current?.entities;
       if (entities) {
-        for (const ac of aircraft.values()) {
+        const renderableAircraft = getRenderableAircraft();
+        for (const ac of renderableAircraft) {
           const entity = entities.getById(`aircraft-${ac.icao24}`);
           if (!entity?.position) continue;
 
@@ -306,7 +318,7 @@ export function AircraftLayer({ viewer }: AircraftLayerProps) {
         animationFrameRef.current = null;
       }
     };
-  }, [viewer, aircraft, aircraftLayerVisible]);
+  }, [viewer, aircraft, aircraftLayerVisible, getRenderableAircraft]);
 
   // Click handler for selection
   useEffect(() => {
@@ -357,3 +369,17 @@ export function AircraftLayer({ viewer }: AircraftLayerProps) {
 
   return null;
 }
+  const getRenderableAircraft = useCallback(() => {
+    const filtered = getFilteredAircraft();
+    if (!viewer) {
+      return filtered;
+    }
+
+    if (filtered.length <= 1200) {
+      return filtered;
+    }
+
+    const cameraHeight = viewer.camera.positionCartographic.height;
+    const hardCap = cameraHeight > 4_000_000 ? 700 : 1200;
+    return filtered.slice(0, hardCap);
+  }, [getFilteredAircraft, viewer]);

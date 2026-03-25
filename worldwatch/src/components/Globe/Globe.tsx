@@ -3,9 +3,12 @@
 import { useMemo } from "react";
 import { useCesiumViewer } from "@/hooks/useCesiumViewer";
 import { useCoordinatePicker } from "@/hooks/useCoordinatePicker";
+import { useAircraftTracking } from "@/hooks/useAircraftTracking";
 import { useLayerStore } from "@/stores/useLayerStore";
+import { useAircraftStore } from "@/stores/useAircraftStore";
 import { GlobeControls } from "./GlobeControls";
 import { MarkerLayer } from "./MarkerLayer";
+import { AircraftLayer } from "@/components/Layers/AircraftLayer";
 
 export function Globe() {
   const { containerRef, viewer, error } = useCesiumViewer();
@@ -18,17 +21,16 @@ export function Globe() {
     addMarkerAtCoordinate,
   } = useCoordinatePicker(viewer);
 
+  useAircraftTracking();
+
   const layers = useLayerStore((s) => s.layers);
+  const aircraftCount = useAircraftStore((s) => s.aircraft.size);
+  const isAircraftLoading = useAircraftStore((s) => s.isLoading);
+  const aircraftError = useAircraftStore((s) => s.error);
+  const isConnected = useAircraftStore((s) => s.isConnected);
 
   const placeholderMarkers = useMemo(
     () => [
-      {
-        id: "tracking-demo-aircraft",
-        type: "billboard" as const,
-        latitude: 59.9139,
-        longitude: 10.7522,
-        text: "Demo aircraft",
-      },
       {
         id: "events-demo",
         type: "label" as const,
@@ -60,11 +62,7 @@ export function Globe() {
         </div>
       )}
 
-      <MarkerLayer
-        viewer={viewer}
-        markers={placeholderMarkers.filter((marker) => marker.id.includes("tracking"))}
-        enabled={layers.aircraft.visible || layers.ships.visible || layers.satellites.visible}
-      />
+      <AircraftLayer viewer={viewer} />
 
       <MarkerLayer
         viewer={viewer}
@@ -83,11 +81,25 @@ export function Globe() {
       <div className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2">
         <div className="flex items-center gap-3 rounded-full border border-dark-border bg-dark-surface px-4 py-2 shadow-lg">
           <div className="flex items-center gap-1.5">
-            <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-xs text-dark-muted">Ready</span>
+            <div
+              className={`h-2 w-2 rounded-full ${isConnected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`}
+            />
+            <span className="text-xs text-dark-muted">
+              {isConnected ? "Live aircraft stream" : "Polling aircraft"}
+            </span>
           </div>
           <div className="h-4 w-px bg-dark-border" />
-          <span className="text-xs text-dark-muted">Click globe for coordinates</span>
+          {layers.aircraft.visible ? (
+            isAircraftLoading ? (
+              <span className="text-xs text-dark-muted">Loading...</span>
+            ) : aircraftError ? (
+              <span className="text-xs text-red-300">Aircraft error</span>
+            ) : (
+              <span className="text-xs text-dark-muted">{aircraftCount} aircraft</span>
+            )
+          ) : (
+            <span className="text-xs text-dark-muted">Aircraft layer hidden</span>
+          )}
         </div>
       </div>
 

@@ -34,6 +34,7 @@ interface AircraftActions {
   setShowTrails: (show: boolean) => void;
   getAircraft: (icao24: string) => Aircraft | undefined;
   getFilteredAircraft: () => Aircraft[];
+  getFilteredAircraftList: () => Aircraft[];
   cleanupStaleAircraft: (maxAgeMs?: number) => void;
 }
 
@@ -72,7 +73,7 @@ export const useAircraftStore = create<AircraftStore>((set, get) => ({
         trail = [...existing.trail];
       }
 
-      if (ac.latitude && ac.longitude) {
+      if (Number.isFinite(ac.latitude) && Number.isFinite(ac.longitude)) {
         trail.push({
           latitude: ac.latitude,
           longitude: ac.longitude,
@@ -101,7 +102,7 @@ export const useAircraftStore = create<AircraftStore>((set, get) => ({
       const existing = newMap.get(aircraft.icao24);
       let trail: Position3D[] = existing?.trail ?? [];
 
-      if (aircraft.latitude && aircraft.longitude) {
+      if (Number.isFinite(aircraft.latitude) && Number.isFinite(aircraft.longitude)) {
         trail = [
           ...trail,
           {
@@ -209,6 +210,10 @@ export const useAircraftStore = create<AircraftStore>((set, get) => ({
     }
 
     return result;
+  },
+
+  getFilteredAircraftList: () => {
+    return get().getFilteredAircraft();
   },
 
   cleanupStaleAircraft: (maxAgeMs = 5 * 60 * 1000) => {
