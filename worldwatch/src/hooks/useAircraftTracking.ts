@@ -11,10 +11,10 @@ import {
   isAircraftSocketConnected,
 } from "@/services/websocket";
 
-const POLL_INTERVAL_MS = 15_000;
+const POLL_INTERVAL_MS = 30_000;
 const CLEANUP_INTERVAL_MS = 60_000;
 const STALE_THRESHOLD_MS = 5 * 60 * 1000;
-const CAMERA_REFETCH_DEBOUNCE_MS = 12_000;
+const CAMERA_REFETCH_DEBOUNCE_MS = 30_000;
 
 export function useAircraftTracking() {
   const aircraftLayerVisible = useLayerStore((s) => s.layers.aircraft.visible);
@@ -38,7 +38,7 @@ export function useAircraftTracking() {
     if (isAircraftSocketConnected()) return;
 
     const now = Date.now();
-    if (now - lastFetchAtRef.current < 3_000) return;
+    if (now - lastFetchAtRef.current < 10_000) return;
 
     isPollingRef.current = true;
 

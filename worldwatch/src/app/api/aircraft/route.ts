@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import type { Aircraft, OpenSkyResponse } from "@/types/aircraft.types";
 
 const OPENSKY_API_URL = "https://opensky-network.org/api/states/all";
-const CACHE_TTL_MS = 20_000;
+const OPENSKY_TOKEN_URL =
+  "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
+const CACHE_TTL_MS = 60_000;
 const STALE_CACHE_TTL_MS = 5 * 60_000;
-const RATE_LIMIT_COOLDOWN_MS = 60_000;
+const RATE_LIMIT_COOLDOWN_MS = 180_000;
+const TOKEN_REFRESH_MARGIN_MS = 30_000;
 
 interface AircraftSnapshot {
   aircraft: Aircraft[];
@@ -16,6 +21,91 @@ interface AircraftSnapshot {
 
 const routeCache = new Map<string, { timestamp: number; data: AircraftSnapshot }>();
 let rateLimitedUntil = 0;
+let oauthTokenCache: { token: string; expiresAtMs: number } | null = null;
+
+function loadOpenSkyCredentialsFromFile(): { clientId?: string; clientSecret?: string } {
+  const configuredPath = process.env.OPENSKY_CREDENTIALS_FILE;
+  const candidates = [
+    configuredPath,
+    path.resolve(process.cwd(), "credentials.json"),
+    path.resolve(process.cwd(), "..", "credentials.json"),
+  ].filter((candidate): candidate is string => typeof candidate === "string" && candidate.length > 0);
+
+  for (const candidate of candidates) {
+    if (!existsSync(candidate)) {
+      continue;
+    }
+
+    const parsed = JSON.parse(readFileSync(candidate, "utf8")) as {
+      clientId?: string;
+      clientSecret?: string;
+      OPENSKY_CLIENT_ID?: string;
+      OPENSKY_CLIENT_SECRET?: string;
+    };
+    const clientId = parsed.clientId ?? parsed.OPENSKY_CLIENT_ID;
+    const clientSecret = parsed.clientSecret ?? parsed.OPENSKY_CLIENT_SECRET;
+    if (clientId && clientSecret) {
+      return { clientId, clientSecret };
+    }
+  }
+
+  return {};
+}
+
+const fileCredentials = loadOpenSkyCredentialsFromFile();
+
+async function getOpenSkyAuthHeader(): Promise<string | null> {
+  const clientId = process.env.OPENSKY_CLIENT_ID ?? fileCredentials.clientId;
+  const clientSecret = process.env.OPENSKY_CLIENT_SECRET ?? fileCredentials.clientSecret;
+  if (clientId && clientSecret) {
+    const now = Date.now();
+    if (oauthTokenCache && now < oauthTokenCache.expiresAtMs) {
+      return `Bearer ${oauthTokenCache.token}`;
+    }
+
+    const body = new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: clientId,
+      client_secret: clientSecret,
+    });
+
+    const tokenResponse = await fetch(OPENSKY_TOKEN_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+      },
+      body: body.toString(),
+      cache: "no-store",
+    });
+
+    if (!tokenResponse.ok) {
+      throw new Error(`OpenSky token error: ${tokenResponse.status}`);
+    }
+
+    const tokenData = (await tokenResponse.json()) as { access_token?: string; expires_in?: number };
+    if (!tokenData.access_token) {
+      throw new Error("OpenSky token response missing access_token");
+    }
+
+    const expiresInSeconds = tokenData.expires_in ?? 1800;
+    oauthTokenCache = {
+      token: tokenData.access_token,
+      expiresAtMs: Date.now() + Math.max(60_000, expiresInSeconds * 1000 - TOKEN_REFRESH_MARGIN_MS),
+    };
+
+    return `Bearer ${oauthTokenCache.token}`;
+  }
+
+  const username = process.env.OPENSKY_USERNAME;
+  const password = process.env.OPENSKY_PASSWORD;
+  if (username && password) {
+    const credentials = Buffer.from(`${username}:${password}`).toString("base64");
+    return `Basic ${credentials}`;
+  }
+
+  return null;
+}
 
 function parseOpenSkyState(state: (string | number | boolean | null)[]): Aircraft | null {
   const [
@@ -79,7 +169,7 @@ function roundedBoundsKey(
   if (!lamin || !lomin || !lamax || !lomax) {
     return "global";
   }
-  const round = (value: string) => (Math.round(Number(value) * 10) / 10).toFixed(1);
+  const round = (value: string) => (Math.round(Number(value) * 2) / 2).toFixed(1);
   return `${round(lamin)}:${round(lomin)}:${round(lamax)}:${round(lomax)}`;
 }
 
@@ -137,11 +227,9 @@ export async function GET(request: NextRequest) {
       Accept: "application/json",
     };
 
-    const username = process.env.OPENSKY_USERNAME;
-    const password = process.env.OPENSKY_PASSWORD;
-    if (username && password) {
-      const credentials = Buffer.from(`${username}:${password}`).toString("base64");
-      headers.Authorization = `Basic ${credentials}`;
+    const authorization = await getOpenSkyAuthHeader();
+    if (authorization) {
+      headers.Authorization = authorization;
     }
 
     const response = await fetch(url, {
@@ -151,7 +239,8 @@ export async function GET(request: NextRequest) {
 
     if (!response.ok) {
       if (response.status === 429) {
-        const retryAfterHeader = response.headers.get("retry-after");
+        const retryAfterHeader =
+          response.headers.get("x-rate-limit-retry-after-seconds") ?? response.headers.get("retry-after");
         const retryAfterSeconds = retryAfterHeader ? Number(retryAfterHeader) : Number.NaN;
         const cooldownMs = Number.isFinite(retryAfterSeconds)
           ? Math.max(15_000, retryAfterSeconds * 1000)
@@ -178,6 +267,9 @@ export async function GET(request: NextRequest) {
           } satisfies AircraftSnapshot,
           { status: 200 },
         );
+      }
+      if (response.status === 401) {
+        oauthTokenCache = null;
       }
       throw new Error(`OpenSky API error: ${response.status}`);
     }

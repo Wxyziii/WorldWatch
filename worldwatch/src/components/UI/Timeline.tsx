@@ -2,12 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useUIStore } from "@/stores/useUIStore";
+import { useLayerStore } from "@/stores/useLayerStore";
+import { useNewsEventStore } from "@/stores/useNewsEventStore";
 
 const SPEEDS = [1, 2, 5, 10] as const;
 
 export function Timeline() {
   const timelineOpen = useUIStore((s) => s.timelineOpen);
   const toggleTimeline = useUIStore((s) => s.toggleTimeline);
+  const newsLayerVisible = useLayerStore((s) => s.layers.newsConflicts.visible);
+  const setNewsFilters = useNewsEventStore((s) => s.setFilters);
+  const filteredNewsCount = useNewsEventStore((s) => s.getFilteredEvents().length);
 
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
@@ -24,6 +29,13 @@ export function Timeline() {
     if (!mounted) return;
     setDisplayTime(new Date().toISOString());
   }, [mounted, playing, speed, value]);
+
+  useEffect(() => {
+    if (!newsLayerVisible) return;
+    const now = Date.now();
+    const start = now - (100 - value) * 24 * 60 * 60_000;
+    setNewsFilters({ timeRange: [start, now] });
+  }, [newsLayerVisible, setNewsFilters, value]);
 
   return (
     <section
@@ -48,7 +60,7 @@ export function Timeline() {
             onChange={(e) => setValue(Number(e.target.value))}
             className="w-full accent-blue-500"
           />
-          <div className="flex items-center justify-between text-xs text-dark-muted">
+            <div className="flex items-center justify-between text-xs text-dark-muted">
             <div className="flex items-center gap-2">
               <button
                 className="btn h-7 px-2 py-0 text-xs"
@@ -76,6 +88,9 @@ export function Timeline() {
             </div>
             <div>Current: {displayTime}</div>
           </div>
+          {newsLayerVisible && (
+            <div className="text-[11px] text-dark-muted">News timeline filtered events: {filteredNewsCount}</div>
+          )}
         </div>
       ) : null}
     </section>

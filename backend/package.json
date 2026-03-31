@@ -5,23 +5,38 @@
   "description": "Phase 2 aircraft tracking backend for WorldWatch",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "ts-node src/server.ts",
-    "dev:watch": "node --watch -r ts-node/register src/server.ts",
+    "dev": "ts-node --files src/server.ts",
+    "dev:watch": "node --watch -r ts-node/register/files src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "type-check": "tsc --noEmit -p tsconfig.json"
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "db:init": "ts-node --project tsconfig.scripts.json scripts/init-db.ts",
+    "db:import": "ts-node --project tsconfig.scripts.json scripts/import-data.ts"
   },
   "dependencies": {
     "axios": "^1.11.0",
+    "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
+    "csv-parse": "^6.2.1",
     "dotenv": "^16.6.1",
     "express": "^4.21.2",
-    "socket.io": "^4.8.1"
+    "helmet": "^7.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "node-cron": "^4.2.1",
+    "pg": "^8.13.1",
+    "satellite.js": "^5.0.0",
+    "socket.io": "^4.8.1",
+    "ws": "^8.18.3"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.23",
+    "@types/geojson": "^7946.0.16",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20.19.11",
+    "@types/pg": "^8.11.10",
+    "@types/ws": "^8.18.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.2"
   }

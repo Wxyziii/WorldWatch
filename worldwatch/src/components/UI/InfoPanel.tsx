@@ -4,6 +4,9 @@ import { useMemo } from "react";
 import { useGlobeStore } from "@/stores/useGlobeStore";
 import { useUIStore } from "@/stores/useUIStore";
 import { useAircraftStore } from "@/stores/useAircraftStore";
+import { useShipStore } from "@/stores/useShipStore";
+import { useSatelliteStore } from "@/stores/useSatelliteStore";
+import { useNewsEventStore } from "@/stores/useNewsEventStore";
 import { formatCoordinatePair } from "@/utils/coordinateFormatter";
 import {
   getCardinalDirection,
@@ -11,6 +14,15 @@ import {
   msToKmh,
   msToKnots,
 } from "@/types/aircraft.types";
+import {
+  getShipCardinalDirection,
+  knotsToKmh,
+  NAV_STATUS_LABEL,
+  SHIP_TYPE_LABEL,
+  type NavigationStatus,
+  type ShipType,
+} from "@/types/ship.types";
+import { SATELLITE_CATEGORY_LABEL } from "@/types/satellite.types";
 
 function formatRelativeTime(unixSeconds: number): string {
   const nowSeconds = Math.floor(Date.now() / 1000);
@@ -27,10 +39,34 @@ export function InfoPanel() {
   const coordinate = useGlobeStore((s) => s.lastPickedCoordinate);
   const selectedAircraftId = useAircraftStore((s) => s.selectedAircraftId);
   const getAircraft = useAircraftStore((s) => s.getAircraft);
+  const selectedShipMmsi = useShipStore((s) => s.selectedShipMmsi);
+  const getShip = useShipStore((s) => s.getShip);
+  const selectedSatelliteId = useSatelliteStore((s) => s.selectedSatelliteId);
+  const getSatellite = useSatelliteStore((s) => s.getSatellite);
+  const selectedNewsId = useNewsEventStore((s) => s.selectedNewsId);
+  const selectedConflictId = useNewsEventStore((s) => s.selectedConflictId);
+  const getNewsEvent = useNewsEventStore((s) => s.getNewsEvent);
+  const getConflictEvent = useNewsEventStore((s) => s.getConflictEvent);
 
   const selectedAircraft = useMemo(
     () => (selectedAircraftId ? getAircraft(selectedAircraftId) : null),
     [getAircraft, selectedAircraftId],
+  );
+  const selectedShip = useMemo(
+    () => (selectedShipMmsi ? getShip(selectedShipMmsi) : null),
+    [getShip, selectedShipMmsi],
+  );
+  const selectedSatellite = useMemo(
+    () => (selectedSatelliteId ? getSatellite(selectedSatelliteId) : null),
+    [getSatellite, selectedSatelliteId],
+  );
+  const selectedNews = useMemo(
+    () => (selectedNewsId ? getNewsEvent(selectedNewsId) : null),
+    [getNewsEvent, selectedNewsId],
+  );
+  const selectedConflict = useMemo(
+    () => (selectedConflictId ? getConflictEvent(selectedConflictId) : null),
+    [getConflictEvent, selectedConflictId],
   );
 
   return (
@@ -104,6 +140,110 @@ export function InfoPanel() {
                   </p>
                 </div>
               </div>
+            ) : selectedShip ? (
+              <div className="space-y-3 rounded-lg bg-[var(--bg-tertiary)] p-4">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">{selectedShip.name}</h3>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Type: {SHIP_TYPE_LABEL[selectedShip.shipType]} • MMSI: {selectedShip.mmsi}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  IMO: {selectedShip.imo ?? "Unknown"} • Callsign: {selectedShip.callsign ?? "Unknown"}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Status: {NAV_STATUS_LABEL[selectedShip.navStatus]}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Speed: {selectedShip.sog.toFixed(1)} kn ({knotsToKmh(selectedShip.sog)} km/h)
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Course: {Math.round(selectedShip.cog)}° {getShipCardinalDirection(selectedShip.cog)}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Heading: {selectedShip.heading === null ? "Unknown" : `${Math.round(selectedShip.heading)}°`}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Destination: {selectedShip.destination ?? "Unknown"} • ETA: {selectedShip.eta ?? "Unknown"}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Length: {selectedShip.length ?? "Unknown"} m • Width: {selectedShip.width ?? "Unknown"} m
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Draught: {selectedShip.draught ?? "Unknown"} m
+                </p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Last Update: {formatRelativeTime(selectedShip.lastUpdate)}
+                </p>
+                <div className="rounded-md bg-[var(--bg-secondary)] p-2">
+                  <p className="font-mono text-xs text-[var(--text-primary)]">
+                    {formatCoordinatePair(selectedShip.latitude, selectedShip.longitude, 0)}
+                  </p>
+                </div>
+              </div>
+            ) : selectedSatellite ? (
+              <div className="space-y-3 rounded-lg bg-[var(--bg-tertiary)] p-4">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">{selectedSatellite.name}</h3>
+                <p className="text-xs text-[var(--text-muted)]">
+                  NORAD: {selectedSatellite.id} • Category: {SATELLITE_CATEGORY_LABEL[selectedSatellite.category]}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Altitude: {selectedSatellite.altitude ? `${Math.round(selectedSatellite.altitude)} km` : "Unknown"}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Velocity: {selectedSatellite.velocity ? `${selectedSatellite.velocity.speed.toFixed(2)} km/s` : "Unknown"}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Period: {selectedSatellite.period.toFixed(1)} min • Inclination: {selectedSatellite.inclination.toFixed(2)}°
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Apogee: {selectedSatellite.apogee.toFixed(1)} km • Perigee: {selectedSatellite.perigee.toFixed(1)} km
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  In Sunlight: {selectedSatellite.visibility ? "Yes" : "No"}
+                </p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  TLE Epoch: {new Date(selectedSatellite.tle.epoch).toISOString()}
+                </p>
+                {selectedSatellite.position && (
+                  <div className="rounded-md bg-[var(--bg-secondary)] p-2">
+                    <p className="font-mono text-xs text-[var(--text-primary)]">
+                      {formatCoordinatePair(
+                        selectedSatellite.position.latitude,
+                        selectedSatellite.position.longitude,
+                        selectedSatellite.position.altitude * 1000,
+                      )}
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : selectedNews ? (
+              <div className="space-y-3 rounded-lg bg-[var(--bg-tertiary)] p-4">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">{selectedNews.title}</h3>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {selectedNews.source} • {selectedNews.location}, {selectedNews.country}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">{selectedNews.description}</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Sentiment: {selectedNews.sentiment.toFixed(2)} • Relevance: {selectedNews.relevanceScore}/100
+                </p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Published: {new Date(selectedNews.publishedAt).toISOString()}
+                </p>
+              </div>
+            ) : selectedConflict ? (
+              <div className="space-y-3 rounded-lg bg-[var(--bg-tertiary)] p-4">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">{selectedConflict.title}</h3>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {selectedConflict.country} • {selectedConflict.location}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">Event type: {selectedConflict.eventType}</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Actors: {selectedConflict.actors.join(", ") || "Unknown"}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">Fatalities: {selectedConflict.fatalities}</p>
+                {selectedConflict.notes && (
+                  <p className="text-xs text-[var(--text-secondary)]">Notes: {selectedConflict.notes}</p>
+                )}
+              </div>
             ) : selectedEntity ? (
               <div className="rounded-lg bg-[var(--bg-tertiary)] p-4">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -116,13 +256,35 @@ export function InfoPanel() {
                 {selectedEntity.description && (
                   <p className="mt-2 text-sm text-[var(--text-secondary)]">{selectedEntity.description}</p>
                 )}
+                {selectedEntity.type === "ship" && (
+                  <div className="mt-3 space-y-1 text-xs text-[var(--text-secondary)]">
+                    {selectedEntity.category && (
+                      <p>
+                        Ship Type: {SHIP_TYPE_LABEL[selectedEntity.category as ShipType] ?? selectedEntity.category}
+                      </p>
+                    )}
+                    {typeof selectedEntity.properties?.navStatus === "string" && (
+                      <p>
+                        Status:{" "}
+                        {NAV_STATUS_LABEL[selectedEntity.properties.navStatus as NavigationStatus] ??
+                          selectedEntity.properties.navStatus}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {selectedEntity.type === "port" && (
+                  <div className="mt-3 space-y-1 text-xs text-[var(--text-secondary)]">
+                    {selectedEntity.category && <p>Port Type: {selectedEntity.category}</p>}
+                    {selectedEntity.properties?.unlocode && <p>UN/LOCODE: {String(selectedEntity.properties.unlocode)}</p>}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--border-primary)] bg-[var(--bg-tertiary)] p-6 text-center">
-                <div className="text-2xl">✈️</div>
-                <p className="mt-2 text-sm text-[var(--text-secondary)]">No aircraft selected</p>
+                <div className="text-2xl">🌍</div>
+                <p className="mt-2 text-sm text-[var(--text-secondary)]">No entity selected</p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Click an aircraft icon to view live flight details.
+                  Click an aircraft, ship, satellite, news event, conflict, or hotspot for details.
                 </p>
               </div>
             )}

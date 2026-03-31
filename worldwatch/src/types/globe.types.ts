@@ -20,6 +20,7 @@ export interface SelectedEntity {
   type?: string;
   description?: string;
   properties?: Record<string, string | number | boolean | null>;
+  category?: string;
   coordinates?: {
     latitude: number;
     longitude: number;

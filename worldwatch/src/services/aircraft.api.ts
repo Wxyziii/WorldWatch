@@ -6,6 +6,7 @@ import type {
 } from "@/types/aircraft.types";
 
 const AIRCRAFT_API_URL = "/api/aircraft";
+const MAX_EXTRAPOLATION_SECONDS = 90;
 
 export async function fetchAllAircraft(bounds?: BoundingBox): Promise<AircraftApiResponse> {
   const params = new URLSearchParams();
@@ -69,7 +70,11 @@ export function interpolateAircraftPosition(
   aircraft: Aircraft,
   currentTime: number,
 ): AircraftPosition {
-  if (!aircraft.velocity || !aircraft.heading) {
+  if (
+    !Number.isFinite(aircraft.velocity) ||
+    aircraft.velocity <= 0 ||
+    !Number.isFinite(aircraft.heading)
+  ) {
     return {
       latitude: aircraft.latitude,
       longitude: aircraft.longitude,
@@ -78,7 +83,7 @@ export function interpolateAircraftPosition(
   }
 
   const timeSinceUpdate = (currentTime - aircraft.lastUpdate * 1000) / 1000;
-  if (timeSinceUpdate <= 0 || timeSinceUpdate > 30) {
+  if (timeSinceUpdate <= 0) {
     return {
       latitude: aircraft.latitude,
       longitude: aircraft.longitude,
@@ -86,20 +91,23 @@ export function interpolateAircraftPosition(
     };
   }
 
-  const distanceMeters = aircraft.velocity * timeSinceUpdate;
+  const projectedSeconds = Math.min(timeSinceUpdate, MAX_EXTRAPOLATION_SECONDS);
+  const distanceMeters = aircraft.velocity * projectedSeconds;
   const headingRad = (aircraft.heading * Math.PI) / 180;
 
   const earthRadius = 6371000;
   const latRad = (aircraft.latitude * Math.PI) / 180;
   const lonRad = (aircraft.longitude * Math.PI) / 180;
+  const cosLat = Math.cos(latRad);
 
   const newLatRad =
     latRad + (distanceMeters / earthRadius) * Math.cos(headingRad);
   const newLonRad =
-    lonRad +
-    ((distanceMeters / earthRadius) * Math.sin(headingRad)) / Math.cos(latRad);
+    Math.abs(cosLat) < 1e-6
+      ? lonRad
+      : lonRad + ((distanceMeters / earthRadius) * Math.sin(headingRad)) / cosLat;
 
-  const altitudeChange = aircraft.verticalRate * timeSinceUpdate;
+  const altitudeChange = aircraft.verticalRate * projectedSeconds;
 
   return {
     latitude: (newLatRad * 180) / Math.PI,

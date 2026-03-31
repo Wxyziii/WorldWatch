@@ -4,11 +4,23 @@ import { useMemo } from "react";
 import { useCesiumViewer } from "@/hooks/useCesiumViewer";
 import { useCoordinatePicker } from "@/hooks/useCoordinatePicker";
 import { useAircraftTracking } from "@/hooks/useAircraftTracking";
+import { useShipTracking } from "@/hooks/useShipTracking";
+import { useSatelliteTracking } from "@/hooks/useSatelliteTracking";
+import { useNewsTracking } from "@/hooks/useNewsTracking";
 import { useLayerStore } from "@/stores/useLayerStore";
 import { useAircraftStore } from "@/stores/useAircraftStore";
+import { useShipStore } from "@/stores/useShipStore";
+import { useSatelliteStore } from "@/stores/useSatelliteStore";
+import { useNewsEventStore } from "@/stores/useNewsEventStore";
 import { GlobeControls } from "./GlobeControls";
 import { MarkerLayer } from "./MarkerLayer";
 import { AircraftLayer } from "@/components/Layers/AircraftLayer";
+import { ShipLayer } from "@/components/Layers/ShipLayer";
+import { PortLayer } from "@/components/Layers/PortLayer";
+import { SatelliteLayer } from "@/components/Layers/SatelliteLayer";
+import { NewsLayer } from "@/components/Layers/NewsLayer";
+import { ConflictLayer } from "@/components/Layers/ConflictLayer";
+import { HotspotLayer } from "@/components/Layers/HotspotLayer";
 
 export function Globe() {
   const { containerRef, viewer, error } = useCesiumViewer();
@@ -22,12 +34,23 @@ export function Globe() {
   } = useCoordinatePicker(viewer);
 
   useAircraftTracking();
+  useShipTracking();
+  useSatelliteTracking();
+  useNewsTracking();
 
   const layers = useLayerStore((s) => s.layers);
   const aircraftCount = useAircraftStore((s) => s.aircraft.size);
   const isAircraftLoading = useAircraftStore((s) => s.isLoading);
   const aircraftError = useAircraftStore((s) => s.error);
   const isConnected = useAircraftStore((s) => s.isConnected);
+  const shipCount = useShipStore((s) => s.ships.size);
+  const shipConnected = useShipStore((s) => s.isConnected);
+  const shipError = useShipStore((s) => s.error);
+  const satelliteCount = useSatelliteStore((s) => s.satellites.size);
+  const satelliteError = useSatelliteStore((s) => s.error);
+  const newsCount = useNewsEventStore((s) => s.events.size);
+  const conflictCount = useNewsEventStore((s) => s.conflicts.size);
+  const newsConnected = useNewsEventStore((s) => s.isConnected);
 
   const placeholderMarkers = useMemo(
     () => [
@@ -63,6 +86,12 @@ export function Globe() {
       )}
 
       <AircraftLayer viewer={viewer} />
+      <ShipLayer viewer={viewer} />
+      <PortLayer viewer={viewer} />
+      <SatelliteLayer viewer={viewer} />
+      <NewsLayer viewer={viewer} />
+      <ConflictLayer viewer={viewer} />
+      <HotspotLayer viewer={viewer} />
 
       <MarkerLayer
         viewer={viewer}
@@ -99,6 +128,36 @@ export function Globe() {
             )
           ) : (
             <span className="text-xs text-dark-muted">Aircraft layer hidden</span>
+          )}
+          <div className="h-4 w-px bg-dark-border" />
+          {layers.ships.visible ? (
+            shipError ? (
+              <span className="text-xs text-red-300">Ship error</span>
+            ) : (
+              <span className="text-xs text-dark-muted">
+                {shipConnected ? "Live ships" : "Polling ships"} • {shipCount} ships
+              </span>
+            )
+          ) : (
+            <span className="text-xs text-dark-muted">Ships layer hidden</span>
+          )}
+          <div className="h-4 w-px bg-dark-border" />
+          {layers.satellites.visible ? (
+            satelliteError ? (
+              <span className="text-xs text-red-300">Satellite error</span>
+            ) : (
+              <span className="text-xs text-dark-muted">{satelliteCount} satellites</span>
+            )
+          ) : (
+            <span className="text-xs text-dark-muted">Satellites layer hidden</span>
+          )}
+          <div className="h-4 w-px bg-dark-border" />
+          {layers.newsConflicts.visible ? (
+            <span className="text-xs text-dark-muted">
+              {newsConnected ? "Live news" : "Polling news"} • {newsCount} news • {conflictCount} conflicts
+            </span>
+          ) : (
+            <span className="text-xs text-dark-muted">News/conflicts hidden</span>
           )}
         </div>
       </div>

@@ -2,6 +2,8 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { useGlobeStore } from "@/stores/useGlobeStore";
+import { useNewsEventStore } from "@/stores/useNewsEventStore";
+import { searchNews } from "@/services/news.api";
 
 interface Suggestion {
   id: string;
@@ -44,13 +46,15 @@ export function SearchBar() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const flyTo = useGlobeStore((s) => s.flyTo);
+  const newsEvents = useNewsEventStore((s) => Array.from(s.events.values()));
+  const setNewsEvents = useNewsEventStore((s) => s.setEvents);
 
   const suggestions = useMemo(() => {
     const results: Suggestion[] = [];
     const coordinateSuggestion = parseCoordinateInput(query);
     if (coordinateSuggestion) results.push(coordinateSuggestion);
 
-    if (query.trim().length > 1) {
+      if (query.trim().length > 1) {
       ENTITY_EXAMPLES.filter((item) =>
         item.toLowerCase().includes(query.toLowerCase()),
       ).forEach((entityId) =>
@@ -61,20 +65,41 @@ export function SearchBar() {
         }),
       );
 
-      if ("oslo".includes(query.toLowerCase())) {
-        results.push({
-          id: "place-oslo",
-          label: "Oslo, Norway",
+        if ("oslo".includes(query.toLowerCase())) {
+          results.push({
+            id: "place-oslo",
+            label: "Oslo, Norway",
           kind: "place",
           latitude: 59.9139,
           longitude: 10.7522,
           altitude: 1_200_000,
-        });
-      }
-    }
+          });
+        }
 
-    return results.slice(0, 8);
-  }, [query]);
+        newsEvents
+          .filter((event) => {
+            const q = query.toLowerCase();
+            return (
+              event.title.toLowerCase().includes(q) ||
+              event.location.toLowerCase().includes(q) ||
+              event.source.toLowerCase().includes(q)
+            );
+          })
+          .slice(0, 4)
+          .forEach((event) =>
+            results.push({
+              id: `news-${event.id}`,
+              label: `${event.title.slice(0, 42)}${event.title.length > 42 ? "…" : ""}`,
+              kind: "entity",
+              latitude: event.latitude,
+              longitude: event.longitude,
+              altitude: 700_000,
+            }),
+          );
+      }
+
+      return results.slice(0, 8);
+  }, [newsEvents, query]);
 
   const focusSuggestion = (suggestion: Suggestion) => {
     if (typeof suggestion.latitude !== "number" || typeof suggestion.longitude !== "number") {
@@ -94,6 +119,13 @@ export function SearchBar() {
     event.preventDefault();
     const top = suggestions[0];
     if (top) focusSuggestion(top);
+    if (query.trim().length > 1) {
+      void searchNews(query.trim())
+        .then((result) => setNewsEvents(result.events))
+        .catch(() => {
+          // Search fallback is the local suggestion list.
+        });
+    }
   };
 
   return (

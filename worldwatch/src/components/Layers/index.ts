@@ -13,4 +13,10 @@ export const LAYER_PLACEHOLDERS: LayerPlaceholder[] = [
 ];
 
 export { AircraftLayer } from "./AircraftLayer";
+export { ShipLayer } from "./ShipLayer";
+export { PortLayer } from "./PortLayer";
+export { NewsLayer } from "./NewsLayer";
+export { ConflictLayer } from "./ConflictLayer";
+export { HotspotLayer } from "./HotspotLayer";
+export { SatelliteLayer } from "./SatelliteLayer";
 

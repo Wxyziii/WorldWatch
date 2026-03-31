@@ -54,8 +54,10 @@ Open [http://localhost:3000](http://localhost:3000)
 | `NEXT_PUBLIC_CESIUM_BASE_URL` | ✅ | Cesium static assets base URL (`/cesium`) |
 | `NEXT_PUBLIC_SUPABASE_URL` | ❌ | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ❌ | Supabase anon key |
-| `OPENSKY_USERNAME` | ❌ | OpenSky account (higher rate limit) |
-| `OPENSKY_PASSWORD` | ❌ | OpenSky password |
+| `OPENSKY_CLIENT_ID` | ❌ | OpenSky OAuth2 client id (recommended) |
+| `OPENSKY_CLIENT_SECRET` | ❌ | OpenSky OAuth2 client secret |
+| `OPENSKY_USERNAME` | ❌ | Legacy OpenSky username (deprecated fallback) |
+| `OPENSKY_PASSWORD` | ❌ | Legacy OpenSky password (deprecated fallback) |
 
 ## Deploy to Vercel
 
@@ -103,6 +105,8 @@ Add this to `worldwatch/.env.local` when running frontend against backend:
 ```bash
 NEXT_PUBLIC_BACKEND_WS_URL=http://localhost:8080
 ```
+
+If you keep OpenSky OAuth credentials in root `credentials.json`, both backend and Next.js API route now auto-read `clientId` and `clientSecret` (or `OPENSKY_CLIENT_ID` / `OPENSKY_CLIENT_SECRET`) from that file.
 
 ## License
 
